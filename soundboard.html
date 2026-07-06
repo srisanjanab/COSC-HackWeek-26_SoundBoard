@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IMPACT BOARD — Soundboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --chassis: #14110F;
+    --chassis-edge: #0B0906;
+    --panel: #1E1A16;
+    --panel-line: rgba(241,239,234,0.08);
+    --pad: #262019;
+    --pad-hover: #2E2620;
+    --amber: #FF9F1C;
+    --amber-dim: rgba(255,159,28,0.35);
+    --teal: #2EC4B6;
+    --teal-dim: rgba(46,196,182,0.35);
+    --red: #E8463F;
+    --red-dim: rgba(232,70,63,0.35);
+    --cream: #F1EFEA;
+    --cream-dim: rgba(241,239,234,0.55);
+    --cream-faint: rgba(241,239,234,0.28);
+  }
+
+  *{ box-sizing: border-box; }
+
+  body{
+    margin:0;
+    min-height:100vh;
+    background: radial-gradient(ellipse at top, #201A12 0%, var(--chassis) 60%);
+    color: var(--cream);
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding: 32px 16px;
+  }
+
+  .unit{
+    width:100%;
+    max-width: 720px;
+    background: linear-gradient(180deg, #221C15 0%, var(--chassis-edge) 100%);
+    border-radius: 20px;
+    padding: 26px 26px 30px;
+    border: 3px solid rgba(255,255,255,0.05);
+    box-shadow:
+      0 0 0 8px rgba(0,0,0,0.3),
+      0 30px 70px -30px rgba(0,0,0,0.85),
+      inset 0 2px 0 rgba(255,255,255,0.04);
+  }
+
+  .header-row{
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .brand .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: var(--amber);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+  .brand h1{
+    margin:0;
+    font-size: clamp(22px, 5vw, 30px);
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+  .status{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--cream-dim);
+    text-align:right;
+  }
+  .status .last{
+    color: var(--teal);
+    font-weight: 600;
+  }
+
+  /* VU / meter strip */
+  .meter-strip{
+    display:flex;
+    gap: 4px;
+    padding: 10px 12px;
+    background: rgba(0,0,0,0.35);
+    border-radius: 10px;
+    border: 1px solid var(--panel-line);
+    margin-bottom: 20px;
+  }
+  .meter-strip .cell{
+    flex:1;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--pad);
+    transition: background 0.15s ease, box-shadow 0.15s ease;
+  }
+  .meter-strip .cell.lit{
+    background: var(--teal);
+    box-shadow: 0 0 10px var(--teal-dim);
+  }
+
+  .board-layout{
+    display:flex;
+    gap: 20px;
+    align-items:stretch;
+  }
+
+  /* pad grid */
+  .pad-grid{
+    flex: 1;
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+
+  .pad{
+    aspect-ratio: 1 / 0.82;
+    background: var(--pad);
+    border: 1px solid var(--panel-line);
+    border-radius: 12px;
+    color: var(--cream);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap: 6px;
+    cursor:pointer;
+    position: relative;
+    transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+  }
+  .pad .tag{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 9px;
+    color: var(--cream-faint);
+    position:absolute;
+    top: 8px;
+    left: 10px;
+    letter-spacing: 0.06em;
+  }
+  .pad .icon{
+    font-size: 22px;
+    color: var(--amber);
+  }
+  .pad .label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.05em;
+    color: var(--cream-dim);
+    text-transform: uppercase;
+  }
+  .pad:hover{
+    background: var(--pad-hover);
+    border-color: var(--amber-dim);
+  }
+  .pad:active{ transform: scale(0.96); }
+  .pad.firing{
+    border-color: var(--teal);
+    box-shadow: 0 0 0 1px var(--teal), 0 0 22px var(--teal-dim);
+    background: var(--pad-hover);
+  }
+  .pad.firing .icon{ color: var(--teal); }
+
+  /* channel strip */
+  .channel-strip{
+    width: 130px;
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
+    border-radius: 12px;
+    padding: 16px 14px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap: 14px;
+  }
+  .channel-strip .vol-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    color: var(--cream-dim);
+    text-transform: uppercase;
+  }
+  .fader-track{
+    flex:1;
+    min-height: 150px;
+    width: 100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  input[type="range"].fader{
+    writing-mode: vertical-lr;
+    direction: rtl;
+    width: 6px;
+    height: 150px;
+    background: transparent;
+    accent-color: var(--amber);
+    cursor: pointer;
+  }
+  .vol-value{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--amber);
+  }
+
+  .stop-all{
+    width:100%;
+    margin-top: 12px;
+    padding: 12px 10px;
+    background: transparent;
+    border: 2px solid var(--red);
+    color: var(--red);
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    border-radius: 10px;
+    cursor:pointer;
+    transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .stop-all:hover{
+    background: var(--red);
+    color: var(--chassis-edge);
+    box-shadow: 0 0 18px var(--red-dim);
+  }
+  .stop-all:active{ transform: scale(0.98); }
+
+  footer.credit{
+    text-align:center;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 9px;
+    color: var(--cream-faint);
+    margin-top: 22px;
+    letter-spacing: 0.05em;
+  }
+
+  @media (max-width: 560px){
+    .board-layout{ flex-direction: column; }
+    .channel-strip{ width: 100%; flex-direction: row; padding: 12px 16px; }
+    .fader-track{ min-height: auto; height: 40px; }
+    input[type="range"].fader{
+      writing-mode: horizontal-tb;
+      direction: ltr;
+      width: 100%;
+      height: 6px;
+    }
+    .pad-grid{ grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="unit">
+  <div class="header-row">
+    <div class="brand">
+      <div class="eyebrow">SFX MIXER // 12-PAD</div>
+      <h1>IMPACT BOARD</h1>
+    </div>
+    <div class="status">
+      LAST HIT<br>
+      <span class="last" id="lastHit">—</span>
+    </div>
+  </div>
+
+  <div class="meter-strip" id="meterStrip"></div>
+
+  <div class="board-layout">
+    <div class="pad-grid" id="padGrid"></div>
+
+    <div class="channel-strip">
+      <div class="vol-label">Volume</div>
+      <div class="fader-track">
+        <input type="range" class="fader" id="volSlider" min="0" max="100" value="70" step="1" orient="vertical">
+      </div>
+      <div class="vol-value" id="volValue">70%</div>
+      <button class="stop-all" id="stopAllBtn">■ STOP ALL</button>
+    </div>
+  </div>
+</div>
+
+<footer class="credit">BUILT FOR COSC HACKWEEK 2026</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---- Audio engine ----
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  let ctx = null;
+  let masterGain = null;
+  const activeNodes = new Set();
+
+  function ensureContext(){
+    if(!ctx){
+      ctx = new AudioCtx();
+      masterGain = ctx.createGain();
+      masterGain.gain.value = parseInt(volSlider.value, 10) / 100;
+      masterGain.connect(ctx.destination);
+    }
+    if(ctx.state === "suspended"){ ctx.resume(); }
+  }
+
+  function track(node){
+    activeNodes.add(node);
+    node._cleanup = () => activeNodes.delete(node);
+  }
+
+  function noiseBuffer(duration){
+    const size = Math.floor(ctx.sampleRate * duration);
+    const buffer = ctx.createBuffer(1, size, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for(let i = 0; i < size; i++){ data[i] = Math.random() * 2 - 1; }
+    return buffer;
+  }
+
+  function playTone({ type = "sine", freqStart, freqEnd, duration, gainStart = 0.9, gainEnd = 0.001, delay = 0 }){
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    const t0 = ctx.currentTime + delay;
+    osc.frequency.setValueAtTime(freqStart, t0);
+    if(freqEnd !== undefined){
+      osc.frequency.exponentialRampToValueAtTime(Math.max(freqEnd, 1), t0 + duration);
+    }
+    gain.gain.setValueAtTime(gainStart, t0);
+    gain.gain.exponentialRampToValueAtTime(gainEnd, t0 + duration);
+    osc.connect(gain);
+    gain.connect(masterGain);
+    osc.start(t0);
+    osc.stop(t0 + duration + 0.05);
+    track(osc);
+    osc.onended = () => { osc._cleanup && osc._cleanup(); };
+  }
+
+  function playNoise({ duration, gainStart = 0.8, gainEnd = 0.001, filterType, filterFreq, delay = 0 }){
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuffer(duration);
+    const gain = ctx.createGain();
+    const t0 = ctx.currentTime + delay;
+    gain.gain.setValueAtTime(gainStart, t0);
+    gain.gain.exponentialRampToValueAtTime(gainEnd, t0 + duration);
+    let node = src;
+    if(filterType){
+      const filt = ctx.createBiquadFilter();
+      filt.type = filterType;
+      filt.frequency.value = filterFreq;
+      src.connect(filt);
+      filt.connect(gain);
+    } else {
+      src.connect(gain);
+    }
+    gain.connect(masterGain);
+    src.start(t0);
+    src.stop(t0 + duration + 0.05);
+    track(src);
+    src.onended = () => { src._cleanup && src._cleanup(); };
+  }
+
+  const SOUNDS = {
+    kick: {
+      label: "Kick", icon: "●", tag: "01",
+      play: () => playTone({ type: "sine", freqStart: 150, freqEnd: 40, duration: 0.35, gainStart: 1, gainEnd: 0.001 })
+    },
+    snare: {
+      label: "Snare", icon: "▨", tag: "02",
+      play: () => {
+        playNoise({ duration: 0.18, filterType: "highpass", filterFreq: 1500, gainStart: 0.7 });
+        playTone({ type: "triangle", freqStart: 200, freqEnd: 100, duration: 0.12, gainStart: 0.5 });
+      }
+    },
+    hihat: {
+      label: "Hi-Hat", icon: "✳", tag: "03",
+      play: () => playNoise({ duration: 0.08, filterType: "highpass", filterFreq: 7000, gainStart: 0.5 })
+    },
+    clap: {
+      label: "Clap", icon: "»", tag: "04",
+      play: () => {
+        [0, 0.02, 0.04].forEach(d => playNoise({ duration: 0.14, filterType: "bandpass", filterFreq: 1800, gainStart: 0.6, delay: d }));
+      }
+    },
+    tom: {
+      label: "Tom", icon: "◍", tag: "05",
+      play: () => playTone({ type: "sine", freqStart: 220, freqEnd: 90, duration: 0.4, gainStart: 0.9 })
+    },
+    laser: {
+      label: "Laser", icon: "⚡", tag: "06",
+      play: () => playTone({ type: "sawtooth", freqStart: 1800, freqEnd: 120, duration: 0.3, gainStart: 0.5 })
+    },
+    zap: {
+      label: "Zap", icon: "↯", tag: "07",
+      play: () => playTone({ type: "square", freqStart: 900, freqEnd: 60, duration: 0.15, gainStart: 0.4 })
+    },
+    coin: {
+      label: "Coin", icon: "◎", tag: "08",
+      play: () => {
+        playTone({ type: "square", freqStart: 988, duration: 0.08, gainStart: 0.4 });
+        playTone({ type: "square", freqStart: 1319, duration: 0.25, gainStart: 0.4, delay: 0.08 });
+      }
+    },
+    blip: {
+      label: "Blip", icon: "•", tag: "09",
+      play: () => playTone({ type: "sine", freqStart: 1600, freqEnd: 1600, duration: 0.06, gainStart: 0.5 })
+    },
+    boom: {
+      label: "Boom", icon: "◉", tag: "10",
+      play: () => {
+        playTone({ type: "sine", freqStart: 90, freqEnd: 30, duration: 0.7, gainStart: 1 });
+        playNoise({ duration: 0.5, filterType: "lowpass", filterFreq: 400, gainStart: 0.5 });
+      }
+    },
+    siren: {
+      label: "Siren", icon: "◈", tag: "11",
+      play: () => {
+        playTone({ type: "sawtooth", freqStart: 500, freqEnd: 900, duration: 0.35, gainStart: 0.4 });
+        playTone({ type: "sawtooth", freqStart: 900, freqEnd: 500, duration: 0.35, gainStart: 0.4, delay: 0.35 });
+      }
+    },
+    airhorn: {
+      label: "Airhorn", icon: "▲", tag: "12",
+      play: () => {
+        playTone({ type: "sawtooth", freqStart: 340, freqEnd: 350, duration: 0.6, gainStart: 0.8 });
+        playTone({ type: "square", freqStart: 170, freqEnd: 175, duration: 0.6, gainStart: 0.5 });
+      }
+    }
+  };
+
+  // ---- UI wiring ----
+  const padGrid = document.getElementById("padGrid");
+  const meterStrip = document.getElementById("meterStrip");
+  const volSlider = document.getElementById("volSlider");
+  const volValue = document.getElementById("volValue");
+  const stopAllBtn = document.getElementById("stopAllBtn");
+  const lastHit = document.getElementById("lastHit");
+
+  const METER_CELLS = 24;
+  for(let i = 0; i < METER_CELLS; i++){
+    const cell = document.createElement("div");
+    cell.className = "cell";
+    meterStrip.appendChild(cell);
+  }
+
+  function pulseMeter(){
+    const cells = meterStrip.querySelectorAll(".cell");
+    const litCount = Math.floor(Math.random() * (METER_CELLS - 8)) + 8;
+    cells.forEach((c, i) => c.classList.toggle("lit", i < litCount));
+    setTimeout(() => cells.forEach(c => c.classList.remove("lit")), 220);
+  }
+
+  Object.entries(SOUNDS).forEach(([key, sound]) => {
+    const pad = document.createElement("button");
+    pad.className = "pad";
+    pad.setAttribute("aria-label", sound.label);
+    pad.innerHTML = `
+      <span class="tag">${sound.tag}</span>
+      <span class="icon">${sound.icon}</span>
+      <span class="label">${sound.label}</span>
+    `;
+    pad.addEventListener("click", () => {
+      ensureContext();
+      sound.play();
+      pulseMeter();
+      lastHit.textContent = sound.label.toUpperCase();
+      pad.classList.add("firing");
+      setTimeout(() => pad.classList.remove("firing"), 220);
+    });
+    padGrid.appendChild(pad);
+  });
+
+  volSlider.addEventListener("input", () => {
+    const v = parseInt(volSlider.value, 10);
+    volValue.textContent = `${v}%`;
+    if(masterGain){ masterGain.gain.value = v / 100; }
+  });
+
+  stopAllBtn.addEventListener("click", () => {
+    activeNodes.forEach(node => {
+      try{ node.stop(); } catch(e){ /* already stopped */ }
+    });
+    activeNodes.clear();
+    document.querySelectorAll(".pad.firing").forEach(p => p.classList.remove("firing"));
+    lastHit.textContent = "STOPPED";
+  });
+
+})();
+</script>
+
+</body>
+</html>
